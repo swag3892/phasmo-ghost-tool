@@ -2,6 +2,7 @@
   "use strict";
   const E = window.PhasmoTool, S = window.PhasmoConceptState, W = window.PhasmoKnowledge;
   const F = window.PhasmoFootsteps, pairs = window.DraftPairNotes;
+  const checks = window.PhasmoChecklist;
   window.removeEventListener("DOMContentLoaded", E.init);
   const main = document.querySelector("main"), status = document.querySelector("#status");
   const published = document.body.dataset.app === "field";
@@ -12,6 +13,7 @@
   let s = restore();
   let selected = published ? s.selectedGhost : "revenant", other = published ? "" : "deogen", query = "", inputTab = "evidence";
   let filtersOpen = false, scenarios = {}, playing = false;
+  let checkLog = [];
   const audio = window.PhasmoFootstepAudio.createPlayer({
     createContext: () => new AudioContext(),
     onStatus: (p) => { if (!p && playing) setPlaying(false); },
@@ -68,8 +70,32 @@
     const hint = next ? `${next.label}（確認できた場合：${next.count}候補）` : a.steps[0]?.text || a.message;
     return `<aside class="advice"><div class="eyebrow">${icon("radar")} 次の調査</div><strong>${a.heading}</strong><p>${hint}</p></aside>`;
   }
+  const checklist = () => checks?.build(s, checkLog.filter(item => item.deferred).map(item => item.step.id));
+  const ghostNames = gs => gs.map(g => esc(g.name)).join("・");
+  function checklistView() {
+    const plan = checklist();
+    if (!plan) return recommendation();
+    const [step,...next] = plan.steps;
+    const count = plan.candidates.length;
+    const history = checkLog.length ? `<details class="check-history" data-fold="check-history"><summary>調査履歴（${checkLog.length}件）</summary><ul>${checkLog.map(({step,deferred}) => `<li><b>${deferred?"保留":step.kind==="hint"?"参考":"確認"}</b> ${esc(step.label)}</li>`).join("")}</ul></details>` : "";
+    const buttons = `${checkLog.length ? `<button type="button" class="quiet" data-check="undo">${icon("rotate-ccw")}直前を取り消す</button>` : ""}${plan.deferredCount ? `<button type="button" class="quiet" data-check="restore">保留を再表示（${plan.deferredCount}）</button>` : ""}`;
+    let content;
+    if (step) {
+      const type = step.kind==="evidence" ? "ミミックの追加オーブ確認" : step.hunt ? "ハントの観測" : "ハント外の観測";
+      const outcome = step.kind==="hint" ? `<b>参考：${ghostNames(step.targets)}</b><br>候補は除外しません。` : `<b>確認できた場合：${count} → ${step.after.length}候補</b><br>${ghostNames(step.after)}`;
+      content = `<div class="check-current"><span class="check-type">${type}${step.kind==="hint"?"・参考":""}</span><h3>${esc(step.label)}</h3><p>${esc(step.method)}</p>${step.hunt ? "<p>すでに起きたハントの記録を使えます。確認だけのためにハントを起こす必要はありません。</p>" : ""}<p class="check-outcome">${outcome}</p><div class="check-actions"><button type="button" class="command" data-check="record">${icon("check")}${step.kind==="hint"?"参考として記録":"確認できた"}</button><button type="button" class="command" data-check="defer">${icon("arrow-right")}未確認・次へ</button></div></div>`;
+      if (next.length) content += `<details data-fold="check-upcoming"><summary>ほかの確認項目（${next.length}件）</summary><ol>${next.map(item=>`<li>${esc(item.label)}</li>`).join("")}</ol></details>`;
+    } else if (count === 1) {
+      content = `<p><strong>入力条件に一致：${ghostNames(plan.candidates)}</strong></p><p>候補は1種類です。選択した証拠と観測の取り違えがないかを確認してください。</p>`;
+    } else if (count === 0) {
+      content = `<p><strong>入力条件に一致する候補がありません。</strong></p><p>証拠や行動を見直し、不確かな項目は未確認に戻してください。</p>`;
+    } else {
+      content = `<p><strong>${plan.deferredCount ? "すべての確認項目を保留中" : "これ以上、自動で絞り込める確認項目はありません。"}</strong></p><p>未確認の項目だけでは候補を除外できません。残った候補の特徴を比較してください。</p>`;
+    }
+    return `<section class="checklist" aria-labelledby="hunt-checks"><div class="section-title">${icon("list-ordered")}<h2 id="hunt-checks" tabindex="-1">調査チェックシート</h2></div><p class="check-evidence">${plan.confirmed.map(id=>ev(id).short).join(" ＋ ")} <span>／ 残り${count}候補</span></p>${content}${history}<div class="check-tools">${buttons}${count>1 ? '<a href="#compare">候補を比較する</a>' : ""}</div></section>`;
+  }
   function board(gs, g) {
-    return `${lead("board",gs.length)}<div class="shortcuts"><button class="command" data-jump="roster">${icon("list-ordered")}候補一覧へ</button>${g?`<button class="command" data-jump="record">${icon("book-open")}${g.name}の詳細へ</button>`:""}</div><div class="board-grid"><section class="inputs">${summary("notebook-pen","観測ログ")}${fieldFilters()}${recommendation()}</section><section class="roster" id="roster" tabindex="-1">${summary("list-ordered","残りの候補")}${searchBox()}<div class="list" id="list">${list(gs,g?.id)}</div></section><div class="reading">${article(g,false)}</div></div>`;
+    return `${lead("board",gs.length)}<div class="shortcuts"><button class="command" data-jump="roster">${icon("list-ordered")}候補一覧へ</button>${g?`<button class="command" data-jump="record">${icon("book-open")}${g.name}の詳細へ</button>`:""}</div><div class="board-grid"><section class="inputs">${summary("notebook-pen","観測ログ")}${fieldFilters()}${checklistView()}</section><section class="roster" id="roster" tabindex="-1">${summary("list-ordered","残りの候補")}${searchBox()}<div class="list" id="list">${list(gs,g?.id)}</div></section><div class="reading">${article(g,false)}</div></div>`;
   }
   function atlas() {
     const g = ghost(selected);
@@ -127,7 +153,39 @@
       match?.focus({preventScroll:true});
     }
   }
-  function save() { S.writeStorage(storage,s,key); render(); status.textContent=`残り${current.gs.length}候補`; }
+  function save(keepChecks = false) {
+    if (!keepChecks) checkLog = [];
+    S.writeStorage(storage,s,key); render(); status.textContent=`残り${current.gs.length}候補`;
+  }
+  function checklistAction(action) {
+    const plan = checklist();
+    if (!plan) return;
+    if (action === "restore") {
+      checkLog = checkLog.filter(item => !item.deferred);
+      render();
+    } else if (action === "undo") {
+      const last = checkLog.pop();
+      if (!last) return;
+      if (last.deferred) render();
+      else {
+        if (last.step.kind === "evidence") s.evidenceStates[last.step.id] = "unknown";
+        else s.activeBehaviors = s.activeBehaviors.filter(id => id !== last.step.id);
+        save(true);
+      }
+    } else if (plan.steps.length) {
+      const step = plan.steps[0];
+      const deferred = action === "defer";
+      checkLog.push({step,deferred});
+      if (deferred) {
+        render();
+        status.textContent = "保留しました。候補は変わりません。";
+      } else {
+        s = checks.withCheck(s,step);
+        save(true);
+      }
+    }
+    document.querySelector("#hunt-checks")?.focus();
+  }
   function select(id) {
     selected=id;
     if(published){s.selectedGhost=id;S.writeStorage(storage,s,key);}
@@ -149,7 +207,8 @@
   });
   main.addEventListener("click",async e=>{
     const el=e.target.closest("button");if(!el)return;
-    if(el.dataset.e){S.setEvidence(s,el.dataset.e,el.dataset.v);save();}
+    if(el.dataset.check){checklistAction(el.dataset.check);}
+    else if(el.dataset.e){if(s.evidenceStates[el.dataset.e]!==el.dataset.v){S.setEvidence(s,el.dataset.e,el.dataset.v);save();}}
     else if(el.dataset.tab){inputTab=el.dataset.tab;render();}
     else if(el.dataset.ghost){select(el.dataset.ghost);render();if(matchMedia("(max-width: 850px)").matches){const record=document.querySelector("#record");record?.focus({preventScroll:true});record?.scrollIntoView({block:"start"});}}
     else if(el.dataset.pair){select(el.dataset.pair);other=pairs[selected][0];location.hash="compare";}
@@ -162,10 +221,14 @@
       catch{status.textContent="音声を再生できません。速度条件と足音の間隔図で比較できます。";el.textContent="再生できません：再試行";}
     }
   });
-  window.addEventListener("hashchange",()=>{query="";render();window.scrollTo(0,0);});
+  function jumpToChecklist() {
+    if (location.hash !== "#hunt-checks") return;
+    document.querySelector("#hunt-checks")?.focus();
+  }
+  window.addEventListener("hashchange",()=>{query="";render();window.scrollTo(0,0);jumpToChecklist();});
   document.querySelector(".skip").addEventListener("click",e=>{e.preventDefault();main.focus();});
-  function syncSaved() { s=restore(); if(published)selected=s.selectedGhost; render(); }
-  window.addEventListener("pageshow",e=>{if(e.persisted)syncSaved();});
+  function syncSaved() { s=restore(); checkLog=[]; if(published)selected=s.selectedGhost; render(); }
+  window.addEventListener("pageshow",e=>{if(e.persisted)syncSaved();jumpToChecklist();});
   window.addEventListener("storage",e=>{if(e.key===key || e.key===null)syncSaved();});
   window.addEventListener("pagehide",()=>audio.stop());
   render();

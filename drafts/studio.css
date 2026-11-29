@@ -7,6 +7,16 @@ h1,h2,h3,p,dl,dd,ul{margin:0}button,h1,h2,h3,strong,b,.en{overflow-wrap:anywhere
 .icon{width:1.1em;height:1.1em;display:inline-block;flex:none;vertical-align:-.15em;opacity:.8}
 [data-view=compare] .icon{filter:invert(1)}[data-view=compare] .listen .icon{filter:none}[data-view=compare] .listen b .icon{filter:invert(1)}
 .input-hint{font-size:.76rem;color:var(--soft);margin:6px 0 0}.pair-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:8px}.shortcuts{display:none}
+.checklist{margin-top:18px;border-top:3px solid var(--accent);padding:12px 0}
+#hunt-checks{scroll-margin-top:12px}
+.checklist .section-title{margin-bottom:4px}.checklist h2{font-size:1.05rem}
+.check-evidence,.check-type{font-size:.75rem;color:var(--soft);font-weight:650}.check-evidence span{font-weight:450}
+.check-current{background:var(--wash);padding:12px;margin-top:8px;border-left:3px solid var(--accent)}
+.check-type{color:var(--accent)}.check-current h3{margin:3px 0 5px}.checklist p,.checklist li{font-size:.84rem}
+.checklist .check-evidence{font-size:.75rem}.check-outcome{padding-top:7px;margin-top:7px;border-top:1px solid var(--line)}
+.check-actions,.check-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.check-actions .command{min-height:44px}.check-actions [data-check="record"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.check-tools .quiet{margin:0}.check-tools a,.checklist summary{font-size:.8rem}.checklist details{margin-top:8px}.checklist :is(ol,ul){padding-left:1.4em}
 .picks{display:flex;gap:12px;margin-top:15px}.picks>div{flex:1;min-width:0;background:var(--surface);border-top:3px solid var(--accent);padding:10px 12px}.picks>div+div{border-color:var(--tint)}.picks>div+div .eyebrow{color:var(--tint)}.picks select{width:100%;font-weight:700;font-size:1.13rem;margin:4px 0}
 @media(max-width:850px){.shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:13px}.picks{gap:6px}.picks>div{padding:8px}.picks select{font-size:.91rem}}
 .mast{background:var(--surface);border-bottom:1px solid var(--line)}.mast-inner,main,footer{width:min(1440px,100%);margin:auto;padding-inline:clamp(16px,3%,48px)}.mast-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px}.brand{display:flex;align-items:center;gap:10px;font:700 .86rem/1.2 ui-monospace,Consolas,monospace;color:var(--accent)}.brand small{display:block;font:600 .75rem/1.55 system-ui,sans-serif;color:var(--soft)}.brand img{padding:4px;border:1px solid var(--line);border-radius:4px;background:#f3f5e9}

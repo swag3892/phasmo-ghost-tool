@@ -170,6 +170,7 @@
       <div id="recordView" role="tabpanel" tabindex="-1" aria-labelledby="view-${state.footView}">${state.footView === "compare" ? footView.render(state) : `<div class="case-spread">
         <section class="case-record" aria-label="選択したゴーストの調査記録"><p class="file-number">調査記録 <span>${String(selected ? index + 1 : 0).padStart(2, "0")}</span></p>${detail(selected)}</section>
         <section class="case-controls" aria-label="調査条件">
+          ${adopted && engine.getEvidenceCount(state) === 2 && tally.confirmed >= 2 ? `<a class="advice-link" href="./index.html#hunt-checks">${icon("list-ordered")}調査チェックシートへ</a>` : ""}
           <nav class="case-tabs" role="tablist" aria-label="調査項目">${tabs.map(([id, label]) => `<button id="case-${id}" role="tab" type="button" aria-selected="${state.caseTab === id}" aria-controls="casePanel" data-action="caseTab" data-tab="${id}" data-focus="case-${id}" tabindex="${state.caseTab === id ? 0 : -1}">${label}${id === "behaviors" ? `<b>${state.activeBehaviors.length}</b>` : ""}</button>`).join("")}</nav>
           <div class="case-panel" id="casePanel" role="tabpanel" tabindex="-1" aria-labelledby="case-${state.caseTab}">${panel}</div>
         </section>

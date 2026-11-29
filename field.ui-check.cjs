@@ -80,6 +80,46 @@ const base = live ? "https://swag3892.github.io/phasmo-ghost-tool/" : "https://p
     assert.equal(saved.customEvidenceCount,0);
     await page.locator("nav a[href='#compare']").click();
     assert.equal(await page.locator("#pick-1").count(),0);
+
+    await page.locator("nav a[href='#board']").click();
+    await page.locator("#clear").click();
+    await page.locator("#difficulty").selectOption("nightmare");
+    const setEvidence = id => page.locator('[data-e="'+id+'"][data-v="confirmed"]').click();
+    await setEvidence("freezing");
+    assert.equal(await page.locator(".checklist").count(),0);
+    await setEvidence("ultraviolet");
+    const section = page.getByRole("region",{name:"調査チェックシート"});
+    const title = section.locator(".check-current h3");
+    const action = value => section.locator('[data-check="'+value+'"]');
+    assert.match(await title.innerText(),/オーブ/);
+    const before = await page.locator(".count strong").innerText();
+    await action("defer").click();
+    assert.doesNotMatch(await title.innerText(),/オーブ/);
+    assert.equal(await page.locator(".count strong").innerText(),before);
+    await action("restore").click();
+    assert.match(await title.innerText(),/オーブ/);
+    for(const width of [320,390,768,1024,1440]){
+      await page.setViewportSize({width,height:900});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"checklist overflows at "+width);
+    }
+    await action("record").click();
+    assert.equal(await page.locator(".count strong").innerText(),"1");
+    assert.match(await section.innerText(),/入力条件に一致：ミミック/);
+    await action("undo").click();
+    assert.equal(await page.locator(".count strong").innerText(),before);
+    await page.locator("nav a[href='./dossier.html']").click();
+    await page.getByRole("link",{name:"調査チェックシートへ"}).click();
+    await section.waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.activeElement.id==="hunt-checks");
+    await page.locator("#clear").click();
+    await setEvidence("dots");
+    await setEvidence("spiritBox");
+    assert.match(await title.innerText(),/撮影/);
+    await action("record").click();
+    assert.match(await section.innerText(),/入力条件に一致：ファントム/);
+    await page.reload();
+    await section.waitFor({state:"visible"});
+    assert.match(await section.innerText(),/入力条件に一致：ファントム/);
     assert.deepEqual(errors,[]);
     console.log("PASS: "+base+" | board, comparison, custom evidence, shared dossier state, draft isolation, 5 widths");
   } finally {await browser.close();}

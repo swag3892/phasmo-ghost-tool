@@ -6,12 +6,14 @@
   window.removeEventListener("DOMContentLoaded", E.init);
   const main = document.querySelector("main"), status = document.querySelector("#status");
   const published = document.body.dataset.app === "field";
-  const key = published ? S.DOSSIER_KEY : "phasmo-design-drafts-v1";
+  const preview = document.body.dataset.app === "workbench";
+  let workbench = preview || (published && document.documentElement.dataset.design === "workbench");
+  const key = published ? S.DOSSIER_KEY : preview ? "phasmo-workbench-preview-v1" : "phasmo-design-drafts-v1";
   let storage;
   try { storage = window.localStorage; } catch { /* Storage is optional for file previews. */ }
   const restore = () => S.readStorage(storage, key, published ? [S.LEGACY_KEY, S.STORAGE_KEY] : []);
   let s = restore();
-  let selected = published ? s.selectedGhost : "revenant", other = published ? "" : "deogen", query = "", inputTab = "evidence";
+  let selected = published || workbench ? s.selectedGhost : "revenant", other = published || workbench ? "" : "deogen", query = "", inputTab = "evidence";
   let filtersOpen = false, scenarios = {}, playing = false;
   let checkLog = [];
   const audio = window.PhasmoFootstepAudio.createPlayer({
@@ -23,23 +25,25 @@
   const ev = id => E.EVIDENCE.find(e => e.id === id);
   const fileNo = g => String(E.GHOSTS.indexOf(g) + 1).padStart(2, "0");
   const icon = (id) => `<img class="icon" src="./assets/${id}.svg" alt="">`;
-  const view = () => (published ? ["board","compare"] : ["board","compare","atlas"]).includes(location.hash.slice(1)) ? location.hash.slice(1) : "board";
+  const view = () => (published || workbench ? ["board","compare"] : ["board","compare","atlas"]).includes(location.hash.slice(1)) ? location.hash.slice(1) : "board";
   const titles = { board:["A","FIELD BOARD","現場ボード"],compare:["B","COMPARISON LAB","候補比較台"],atlas:["C","FIELD ATLAS","ゴースト調査図鑑"] };
   const options = (list, val) => list.map(([id, label]) => `<option value="${esc(id)}"${id === val ? " selected" : ""}>${esc(label)}</option>`).join("");
   const activeCount = () => Object.values(s.evidenceStates).filter(v => v !== "unknown").length + s.activeBehaviors.length;
   const modes = [["nightmare","ナイトメア · 証拠2"],["professional","証拠3種類"],["insanity","インサニティ · 証拠1"],["zero","証拠なし"],["custom","カスタム"]];
   const names = {unknown:"未確認",confirmed:"確認",denied:"否定"};
+  const evidenceIcons = {dots:"scan-line",emf:"radio",freezing:"thermometer-snowflake",orb:"circle-dot",spiritBox:"audio-lines",ultraviolet:"fingerprint",writing:"notebook-pen"};
   const difficulty = () => `<label class="mode">難易度<select id="difficulty">${options(modes,s.difficulty)}</select></label>${s.difficulty==="custom" ? `<label class="mode">通常証拠数<select id="custom-count">${options([0,1,2,3].map(n=>[String(n),n+"種類"]),String(s.customEvidenceCount))}</select></label>` : ""}`;
   const chips = g => `<div class="chips">${g.evidence.map(id=>`<span>${ev(id).short}${id === g.forced ? "＊" : ""}</span>`).join("")}${g.extraEvidence ? '<span class="extra">＋追加オーブ</span>' : ""}</div>${g.forced ? '<small>＊通常証拠が1種類以上なら必ず出現</small>' : ""}`;
   const summary = (id, label) => `<div class="section-title">${icon(id)}<h2>${label}</h2></div>`;
   const empty = msg => `<p class="empty">${msg}</p>`;
   const bullets = arr => `<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
-  function fieldFilters() {
-    const items = inputTab === "evidence" ? E.EVIDENCE.map(e => `<div class="ev-row"><b>${e.label}</b><div class="states" role="group" aria-label="${e.label}">${Object.entries(names).map(([v,label])=>`<button data-e="${e.id}" data-v="${v}" aria-label="${e.label}：${label}" aria-pressed="${s.evidenceStates[e.id]===v}">${label}</button>`).join("")}</div></div>`).join("") : E.BEHAVIOR_FILTERS.map(b=>`<div class="behavior"><label><input type="checkbox" data-behavior="${b.id}" ${s.activeBehaviors.includes(b.id)?"checked":""}>${b.label}</label><details data-fold="b-${b.id}"><summary>判定条件</summary><p>${b.help}</p></details></div>`).join("");
-    return `<div class="filters"><div class="tabs">${[["evidence","証拠"],["behavior","行動"]].map(([v,t])=>`<button data-tab="${v}" aria-pressed="${inputTab===v}">${t}</button>`).join("")}</div>${inputTab==="evidence"?'<p class="input-hint">まだ見つからない証拠は「未確認」のまま。</p>':""}<div class="observations">${items}</div><button class="quiet" id="clear" ${activeCount()?"":"disabled"}>${icon("rotate-ccw")}観測をクリア</button></div>`;
+  function fieldFilters(afterClear = "") {
+    const items = inputTab === "evidence" ? E.EVIDENCE.map(e => `<div class="ev-row"${workbench ? ` data-observed="${s.evidenceStates[e.id]}"` : ""}><b>${workbench ? icon(evidenceIcons[e.id]) : ""}${e.label}</b><div class="states" role="group" aria-label="${e.label}">${Object.entries(names).map(([v,label])=>`<button data-e="${e.id}" data-v="${v}" aria-label="${e.label}：${label}" aria-pressed="${s.evidenceStates[e.id]===v}">${label}</button>`).join("")}</div></div>`).join("") : E.BEHAVIOR_FILTERS.map(b=>`<div class="behavior"><label><input type="checkbox" data-behavior="${b.id}" ${s.activeBehaviors.includes(b.id)?"checked":""}>${b.label}</label><details data-fold="b-${b.id}"><summary>判定条件</summary><p>${b.help}</p></details></div>`).join("");
+    return `<div class="filters"><div class="tabs">${[["evidence","証拠"],["behavior","行動"]].map(([v,t])=>`<button data-tab="${v}" aria-pressed="${inputTab===v}">${t}</button>`).join("")}</div>${inputTab==="evidence"?'<p class="input-hint">まだ見つからない証拠は「未確認」のまま。</p>':""}<div class="observations">${items}</div><button class="quiet" id="clear" ${activeCount()?"":"disabled"}>${icon("rotate-ccw")}観測をクリア</button>${afterClear}</div>`;
   }
   function lead(kind, remaining) {
     const [letter,en,title] = titles[kind];
+    if (workbench) return `<div class="lead"><h1>${title}</h1><div class="lead-side">${kind === "compare" ? `<div class="count"><strong>${remaining}</strong><span>候補</span></div>` : ""}${difficulty()}</div></div>`;
     return `<div class="lead"><div><div class="eyebrow">${published?"":`<b>${letter}</b> `}${en}</div><h1>${title}</h1></div><div class="lead-side">${kind === "atlas" ? '<div class="count"><strong>30</strong><span>収録種</span></div>' : `<div class="count"><strong>${remaining}</strong><span>/ 30 候補</span></div>${difficulty()}`}</div></div>`;
   }
   function stats(g) {
@@ -55,7 +59,7 @@
   function article(g, atlas) {
     if (!g) return empty("候補がありません。観測条件を見直してください。");
     const w = W.GHOSTS[g.id], d = W.DETAILS[g.id];
-    return `<article class="record" id="record" tabindex="-1"><header class="record-head"><div class="eyebrow">GHOST FILE <b>${fileNo(g)} / 30</b></div><h2>${g.name}</h2><div class="en">${g.english}</div><p class="dek">${esc(g.summary)}。</p>${chips(g)}</header>${stats(g)}
+    return `<article class="record" id="record" tabindex="-1"><header class="record-head">${workbench ? '<p class="record-label">選択中の記録</p>' : `<div class="eyebrow">GHOST FILE <b>${fileNo(g)} / 30</b></div>`}<h2>${g.name}</h2><div class="en">${g.english}</div><p class="dek">${esc(g.summary)}。</p>${chips(g)}</header>${stats(g)}
     <section class="focus-note"><h3>${icon("scan-line")}まず確かめること</h3><p>${esc(W.focusFor(g,E.getEvidenceCount(s)))}</p></section>${pair(g)}
     <div class="entries">${W.DETAIL_SECTIONS.map(sec=>atlas ? `<section><h3>${sec.label}</h3>${bullets(d[sec.id])}</section>` : `<details data-fold="rec-${g.id}-${sec.id}"><summary>${sec.label}</summary>${bullets(d[sec.id])}</details>`).join("")}<section><h3>足音と誤認しやすい点</h3>${bullets([F.profile(g.id).trait,w.caution])}</section></div><a class="source" href="${W.source(g.id)}" target="_blank" rel="noopener">日本語Wiki：${g.name} ↗</a></article>`;
   }
@@ -63,7 +67,7 @@
   function list(gs,id) {
     const q = query.trim().toLowerCase();
     const rows = gs.filter(g=>[g.name,g.english].some(n=>n.toLowerCase().includes(q)));
-    return rows.length ? rows.map(g=>`<button class="list-item" data-ghost="${g.id}" aria-pressed="${g.id===id}"><span>${fileNo(g)}</span><b>${g.name}</b>${icon("chevron-right")}</button>`).join("") : empty("該当する名前がありません。");
+    return rows.length ? rows.map(g=>`<button class="list-item" data-ghost="${g.id}" aria-pressed="${g.id===id}">${workbench ? "" : `<span>${fileNo(g)}</span>`}<b>${g.name}</b>${icon(g.id===id && workbench ? "check" : "chevron-right")}</button>`).join("") : empty(gs.length ? "該当する名前がありません。" : workbench ? "証拠や行動の観測を見直してください。" : "該当する名前がありません。");
   }
   function recommendation() {
     const a = window.PhasmoAdvice.buildAdvice(s), next = a.stage==="evidence" ? a.evidenceChecks[0] : a.behaviorChecks[0];
@@ -92,10 +96,30 @@
     } else {
       content = `<p><strong>${plan.deferredCount ? "すべての確認項目を保留中" : "これ以上、自動で絞り込める確認項目はありません。"}</strong></p><p>未確認の項目だけでは候補を除外できません。残った候補の特徴を比較してください。</p>`;
     }
-    return `<section class="checklist" aria-labelledby="hunt-checks"><div class="section-title">${icon("list-ordered")}<h2 id="hunt-checks" tabindex="-1">調査チェックシート</h2></div><p class="check-evidence">${plan.confirmed.map(id=>ev(id).short).join(" ＋ ")} <span>／ 残り${count}候補</span></p>${content}${history}<div class="check-tools">${buttons}${count>1 ? '<a href="#compare">候補を比較する</a>' : ""}</div></section>`;
+    return `<section class="checklist" aria-labelledby="hunt-checks"><div class="section-title">${icon("list-ordered")}<h2 id="hunt-checks" tabindex="-1">調査チェックシート</h2></div>${workbench ? "" : `<p class="check-evidence">${plan.confirmed.map(id=>ev(id).short).join(" ＋ ")} <span>／ 残り${count}候補</span></p>`}${content}${history}<div class="check-tools">${buttons}${count>1 ? '<a href="#compare">候補を比較する</a>' : ""}</div></section>`;
   }
   function board(gs, g) {
+    if (workbench) return workbenchBoard(gs,g);
     return `${lead("board",gs.length)}<div class="shortcuts"><button class="command" data-jump="roster">${icon("list-ordered")}候補一覧へ</button>${g?`<button class="command" data-jump="record">${icon("book-open")}${g.name}の詳細へ</button>`:""}</div><div class="board-grid"><section class="inputs">${summary("notebook-pen","観測ログ")}${fieldFilters()}${checklistView()}</section><section class="roster" id="roster" tabindex="-1">${summary("list-ordered","残りの候補")}${searchBox()}<div class="list" id="list">${list(gs,g?.id)}</div></section><div class="reading">${article(g,false)}</div></div>`;
+  }
+  function workbenchBoard(gs, g) {
+    const confirmed = E.EVIDENCE.filter(e=>s.evidenceStates[e.id]==="confirmed");
+    const signals = confirmed.map(e=>`<li>${icon(evidenceIcons[e.id])}${e.label}</li>`).join("");
+    const shortcut = (target, label) => `<button class="command" data-jump="${target}">${label}</button>`;
+    const next = checks?.available(s) ? `<button class="command bench-next" data-jump="hunt-checks">チェックシートへ${icon("chevron-right")}</button>` : "";
+    return `${lead("board",gs.length)}<div class="shortcuts">${shortcut("roster","候補一覧へ")}${g?shortcut("record","選択中の記録へ"):""}</div>
+      <div class="bench-grid">
+        <section class="inputs">${summary("notebook-pen","観測入力")}${fieldFilters(next)}</section>
+        <div class="bench-center">
+          <section class="bench-signals" aria-labelledby="signals-title"><h2 id="signals-title">確定した証拠</h2>${signals ? `<ul>${signals}</ul>` : '<p>まだ確定した証拠はありません。</p>'}</section>
+          <div class="bench-action">${checklistView()}</div>
+          <section class="roster" id="roster" tabindex="-1">
+            <div class="bench-roster-head">${summary("list-ordered","残りの候補")}<span class="count"><strong>${gs.length}</strong><span>種類</span></span></div>
+            ${searchBox()}<div class="list" id="list">${list(gs,g?.id)}</div>
+          </section>
+        </div>
+        <div class="reading">${article(g,false)}</div>
+      </div>`;
   }
   function atlas() {
     const g = ghost(selected);
@@ -188,7 +212,7 @@
   }
   function select(id) {
     selected=id;
-    if(published){s.selectedGhost=id;S.writeStorage(storage,s,key);}
+    if(published || workbench){s.selectedGhost=id;S.writeStorage(storage,s,key);}
   }
   main.addEventListener("input", e=>{
     if(e.target.id!=="query")return;
@@ -210,7 +234,7 @@
     if(el.dataset.check){checklistAction(el.dataset.check);}
     else if(el.dataset.e){if(s.evidenceStates[el.dataset.e]!==el.dataset.v){S.setEvidence(s,el.dataset.e,el.dataset.v);save();}}
     else if(el.dataset.tab){inputTab=el.dataset.tab;render();}
-    else if(el.dataset.ghost){select(el.dataset.ghost);render();if(matchMedia("(max-width: 850px)").matches){const record=document.querySelector("#record");record?.focus({preventScroll:true});record?.scrollIntoView({block:"start"});}}
+    else if(el.dataset.ghost){select(el.dataset.ghost);render();if(matchMedia(workbench ? "(max-width: 1050px)" : "(max-width: 850px)").matches){const record=document.querySelector("#record");record?.focus({preventScroll:true});record?.scrollIntoView({block:"start"});}}
     else if(el.dataset.pair){select(el.dataset.pair);other=pairs[selected][0];location.hash="compare";}
     else if(el.dataset.jump){const target=document.getElementById(el.dataset.jump);target.focus({preventScroll:true});target.scrollIntoView({block:"start"});}
     else if(el.id==="toggle-filters"){filtersOpen=!filtersOpen;render();}
@@ -227,9 +251,13 @@
   }
   window.addEventListener("hashchange",()=>{query="";render();window.scrollTo(0,0);jumpToChecklist();});
   document.querySelector(".skip").addEventListener("click",e=>{e.preventDefault();main.focus();});
-  function syncSaved() { s=restore(); checkLog=[]; if(published)selected=s.selectedGhost; render(); }
+  function syncSaved() { s=restore(); checkLog=[]; if(published || workbench)selected=s.selectedGhost; render(); }
   window.addEventListener("pageshow",e=>{if(e.persisted)syncSaved();jumpToChecklist();});
   window.addEventListener("storage",e=>{if(e.key===key || e.key===null)syncSaved();});
   window.addEventListener("pagehide",()=>audio.stop());
+  if (published) window.addEventListener("phasmo-design-change",()=>{
+    workbench = document.documentElement.dataset.design === "workbench";
+    render();
+  });
   render();
 })();

@@ -7,7 +7,9 @@
   <meta name="description" content="ナイトメア対応のPhasmophobiaゴースト分析。証拠と行動から候補を絞り、似た2体の特徴・足音・視認加速を比較できます。">
   <title>現場ボード | Phasmophobia ゴースト調査室</title>
   <link rel="icon" href="./assets/radar.svg">
+  <script src="./drafts/workbench-theme.js?v=20261207-design-1"></script>
   <link rel="stylesheet" href="./drafts/studio.css?v=20261129-checks-1">
+  <link rel="stylesheet" href="./drafts/workbench.css?v=20261207-design-1">
   <script defer src="./app.js?v=20261031-details-1"></script>
   <script defer src="./concept-state.js?v=20261031-details-1"></script>
   <script defer src="./investigation-advice.js?v=20261031-details-1"></script>
@@ -16,12 +18,27 @@
   <script defer src="./footsteps.js?v=20261031-details-1"></script>
   <script defer src="./footstep-audio.js?v=20261031-details-1"></script>
   <script defer src="./drafts/pair-notes.js?v=20261118-board-1"></script>
-  <script defer src="./drafts/studio.js?v=20261129-checks-1"></script>
+  <script defer src="./drafts/studio.js?v=20261207-design-1"></script>
 </head>
 <body data-app="field">
   <a class="skip" href="#main">本文へ移動</a>
   <header class="mast"><div class="mast-inner">
-    <div class="brand"><img src="./assets/radar.svg" width="32" height="32" alt=""><div>PHASMOPHOBIA<small>ゴースト調査室</small></div></div>
+    <div class="brand"><img src="./assets/radar.svg" width="32" height="32" alt=""><div><span class="brand-name">Phasmophobia</span><small>ゴースト調査室</small></div></div>
+    <div class="mast-settings">
+      <label class="theme-setting" hidden>デザイン
+        <select id="field-design" aria-label="デザイン">
+          <option value="classic">従来版</option>
+          <option value="workbench">通信卓</option>
+        </select>
+      </label>
+      <label class="theme-setting" hidden>配色
+        <select id="workbench-theme" aria-label="配色">
+          <option value="system">端末に合わせる</option>
+          <option value="light">ライト</option>
+          <option value="dark">ダーク</option>
+        </select>
+      </label>
+    </div>
     <nav aria-label="調査画面"><a href="#board">現場ボード</a><a href="#compare">候補比較台</a><a href="./dossier.html">調査ファイル</a></nav>
   </div></header>
   <main id="main" tabindex="-1"></main>

@@ -96,12 +96,38 @@ const base = live ? "https://swag3892.github.io/phasmo-ghost-tool/" : "https://p
     await action("defer").click();
     assert.doesNotMatch(await title.innerText(),/オーブ/);
     assert.equal(await page.locator(".count strong").innerText(),before);
+    const design = page.getByLabel("デザイン",{exact:true});
+    const theme = page.getByLabel("配色",{exact:true});
+    assert.equal(await design.inputValue(),"classic");
+    assert.ok(!(await theme.isVisible()));
+    await design.selectOption("workbench");
+    assert.equal(await page.locator(".bench-grid").count(),1);
+    assert.doesNotMatch(await title.innerText(),/オーブ/);
+    assert.equal(await page.locator(".count strong").innerText(),before);
+    await theme.selectOption("dark");
+    assert.equal(await page.locator("html").getAttribute("data-workbench-theme"),"dark");
     await action("restore").click();
     assert.match(await title.innerText(),/オーブ/);
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:900});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"checklist overflows at "+width);
     }
+    await page.locator("nav a[href='#compare']").click();
+    await page.waitForSelector("[data-view=compare]");
+    await page.locator("#pick-1").selectOption("mimic");
+    await design.selectOption("classic");
+    assert.equal(await page.locator("#pick-1").inputValue(),"mimic");
+    assert.ok(!(await theme.isVisible()));
+    await design.selectOption("workbench");
+    assert.equal(await page.locator("#pick-1").inputValue(),"mimic");
+    assert.equal(await theme.inputValue(),"dark");
+    await page.reload();
+    assert.equal(await design.inputValue(),"workbench");
+    assert.equal(await theme.inputValue(),"dark");
+    assert.equal(await page.locator(".count strong").innerText(),before);
+    await page.locator("nav a[href='#board']").click();
+    await section.waitFor({state:"visible"});
+    assert.match(await title.innerText(),/オーブ/);
     await action("record").click();
     assert.equal(await page.locator(".count strong").innerText(),"1");
     assert.match(await section.innerText(),/入力条件に一致：ミミック/);

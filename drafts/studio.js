@@ -15,6 +15,16 @@
   let s = restore();
   let selected = published || workbench ? s.selectedGhost : "revenant", other = published || workbench ? "" : "deogen", query = "", inputTab = "evidence";
   let filtersOpen = false, scenarios = {}, playing = false;
+  if (published && location.hash === "#compare") {
+    const params = new URLSearchParams(location.search);
+    for (const lane of ["A","B"]) {
+      const id = params.get(lane);
+      if (!E.GHOSTS.some(g=>g.id===id)) continue;
+      if (lane==="A") selected=id; else other=id;
+      scenarios[id]=F.scenario(id,params.get("scene"+lane)).id;
+    }
+    if (params.has("A") && location.protocol.startsWith("http")) history.replaceState(null,"",location.pathname+location.hash);
+  }
   let checkLog = [];
   const audio = window.PhasmoFootstepAudio.createPlayer({
     createContext: () => new AudioContext(),
@@ -108,17 +118,13 @@
     const shortcut = (target, label) => `<button class="command" data-jump="${target}">${label}</button>`;
     const next = checks?.available(s) ? `<button class="command bench-next" data-jump="hunt-checks">チェックシートへ${icon("chevron-right")}</button>` : "";
     return `${lead("board",gs.length)}<div class="shortcuts">${shortcut("roster","候補一覧へ")}${g?shortcut("record","選択中の記録へ"):""}</div>
-      <div class="bench-grid">
-        <section class="inputs">${summary("notebook-pen","観測入力")}${fieldFilters(next)}</section>
-        <div class="bench-center">
-          <section class="bench-signals" aria-labelledby="signals-title"><h2 id="signals-title">確定した証拠</h2>${signals ? `<ul>${signals}</ul>` : '<p>まだ確定した証拠はありません。</p>'}</section>
-          <div class="bench-action">${checklistView()}</div>
+      <div class="bench-grid routing">
+        <section class="inputs"><div class="input-heading">${summary("notebook-pen","観測入力")}<div class="bench-signals" aria-labelledby="signals-title"><h2 id="signals-title">確定した証拠</h2>${signals ? `<ul>${signals}</ul>` : '<p>なし</p>'}</div></div>${fieldFilters(next)}</section>
           <section class="roster" id="roster" tabindex="-1">
             <div class="bench-roster-head">${summary("list-ordered","残りの候補")}<span class="count"><strong>${gs.length}</strong><span>種類</span></span></div>
             ${searchBox()}<div class="list" id="list">${list(gs,g?.id)}</div>
           </section>
-        </div>
-        <div class="reading">${article(g,false)}</div>
+        <div class="bench-center"><div class="bench-action">${checklistView()}</div><div class="reading">${article(g,false)}</div></div>
       </div>`;
   }
   function atlas() {
@@ -137,7 +143,7 @@
     if (!gs.length) return lead("compare",0)+drawer+recommendation();
     const group = [a,b].filter(Boolean);
     const chooser = (g,i) => `<div><label><span class="eyebrow">候補 ${i?"B":"A"}</span><select id="pick-${i}" aria-label="比較する候補${i?"B":"A"}">${options(gs.filter(x=>i===0 || x.id!==a.id).map(x=>[x.id,x.name]),g.id)}</select></label><div class="en">${g.english}</div></div>`;
-    const content = [
+    const legacyRows = () => [
       row("主な特徴",group.map(g=>`<strong>${g.summary}</strong>`)),
       row("証拠構成",group.map(chips)),row("足音・視認加速",group.map(g=>stats(g)+`<p>${F.profile(g.id).trait}</p>`)),
       row("足音の試聴",group.map(cadence)),
@@ -147,7 +153,20 @@
       row("個別資料",group.map(g=>`<a href="${W.source(g.id)}" target="_blank" rel="noopener">${g.name}のWiki ↗</a>`)),
     ].join("");
     const pairText = b && (pairs[a.id][0]===b.id ? pairs[a.id][2] : pairs[b.id][0]===a.id ? pairs[b.id][2] : "");
-    return lead("compare",gs.length)+drawer+`<div class="picks">${group.map(chooser).join("")}</div><div class="listen"><div><b>${icon("headphones")} 足音の聴き比べ</b><small>合成音・各6秒</small></div><button class="command" id="play">${icon("play")}${b?"A → B で試聴":"A を試聴"}</button></div>${b?"":empty("残り1候補のため、単独で表示しています。")}${pairText ? `<p class="pair-strip"><b>見分け方</b> ${pairText}</p>` : ""}<table><thead><tr><th scope="col">比較項目</th>${group.map(g=>`<th scope="col">${g.name}</th>`).join("")}</tr></thead><tbody>${content}</tbody></table>`;
+    if (workbench) {
+      const header = `<thead><tr><th scope="col">観察項目</th>${group.map((g,i)=>`<th scope="col"><b class="channel">${i?"B":"A"}</b>${g.name}</th>`).join("")}</tr></thead>`;
+      const primary = [
+        row("最初に見る点",group.map(g=>`<strong>${esc(W.focusFor(g,E.getEvidenceCount(s)))}</strong>`)),
+        row("主な特徴",group.map(g=>esc(g.summary))),
+        row("足音・視認加速",group.map(g=>stats(g)+`<p>${esc(F.profile(g.id).trait)}</p>`)),
+        row("足音の試聴",group.map(cadence)),row("証拠構成",group.map(chips))
+      ].join("");
+      const extra = W.DETAIL_SECTIONS.map(sec=>row(sec.label,group.map(g=>bullets(W.DETAILS[g.id][sec.id])))).join("")+
+        row("誤認に注意",group.map(g=>esc(W.GHOSTS[g.id].caution)))+
+        row("個別資料",group.map(g=>`<a href="${W.source(g.id)}" target="_blank" rel="noopener">${g.name}のWiki</a>`));
+      return lead("compare",gs.length)+drawer+`<section class="bench-compare" aria-label="候補の対照表"><div class="picks">${group.map(chooser).join("")}</div>${b?"":empty("候補は1体です。単独で表示しています。")}${pairText?`<p class="pair-strip"><b>見分け方</b>${esc(pairText)}</p>`:""}<table>${header}<tbody>${primary}</tbody></table><div class="listen"><div><b>${icon("headphones")} 足音の聴き比べ</b><small>合成音・各6秒</small></div><div class="listen-tools"><button class="command" id="play">${icon("play")}${b?"A → B で試聴":"A を試聴"}</button>${published?'<a data-stride href="./stride.html">足音比較譜を開く</a>':""}</div></div><details class="compare-more" data-fold="compare-details"><summary>詳細な特徴・誤認しやすい点</summary><table>${header}<tbody>${extra}</tbody></table></details></section>`;
+    }
+    return lead("compare",gs.length)+drawer+`<div class="picks">${group.map(chooser).join("")}</div><div class="listen"><div><b>${icon("headphones")} 足音の聴き比べ</b><small>合成音・各6秒</small></div><button class="command" id="play">${icon("play")}${b?"A → B で試聴":"A を試聴"}</button></div>${b?"":empty("残り1候補のため、単独で表示しています。")}${pairText ? `<p class="pair-strip"><b>見分け方</b> ${pairText}</p>` : ""}<table><thead><tr><th scope="col">比較項目</th>${group.map(g=>`<th scope="col">${g.name}</th>`).join("")}</tr></thead><tbody>${legacyRows()}</tbody></table>`;
   }
   function setPlaying(on) {
     playing = on;
@@ -169,6 +188,11 @@
     document.title = titles[k][2]+" | Phasmophobia 調査室";
     document.querySelectorAll("nav a").forEach(link=>{ if(link.hash==="#"+k) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current"); });
     main.innerHTML = k==="board" ? board(gs,a) : k==="compare" ? compare(gs,a,b) : atlas();
+    if (published) {
+      const params = new URLSearchParams();
+      [a,b].forEach((g,i)=>{if(!g)return;const lane=i?"B":"A";params.set(lane,g.id);if(k==="compare")params.set("scene"+lane,F.scenario(g.id,scenarios[g.id]).id);});
+      document.querySelectorAll("[data-stride]").forEach(link=>link.href="./stride.html"+(params.size?"?"+params:""));
+    }
     main.querySelectorAll("details").forEach(el=>{ if(fold.has(el.dataset.fold)) el.open=true; });
     const roster = main.querySelector("#list"); if(roster) roster.scrollTop=oldScroll;
     const obs=main.querySelector(".observations"); if(obs) obs.scrollTop=obsScroll;

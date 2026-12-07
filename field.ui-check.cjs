@@ -52,7 +52,7 @@ const base = live ? "https://swag3892.github.io/phasmo-ghost-tool/" : "https://p
     await page.locator("nav a[href='./dossier.html']").click();
     const dossierNav=page.getByRole("navigation",{name:"調査画面"});
     await dossierNav.waitFor({state:"visible"});
-    assert.deepEqual(await dossierNav.getByRole("link").allTextContents(),["現場ボード","候補比較台","調査ファイル"]);
+    assert.deepEqual(await dossierNav.getByRole("link").allTextContents(),["現場ボード","候補比較台","足音比較譜","調査ファイル"]);
     assert.equal(await dossierNav.locator('[aria-current="page"]').textContent(),"調査ファイル");
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:900});
@@ -121,6 +121,23 @@ const base = live ? "https://swag3892.github.io/phasmo-ghost-tool/" : "https://p
     await design.selectOption("workbench");
     assert.equal(await page.locator("#pick-1").inputValue(),"mimic");
     assert.equal(await theme.inputValue(),"dark");
+    await page.locator("#pick-0").selectOption("hantu");
+    await page.locator("#pick-1").selectOption("mimic");
+    await page.locator('[data-scene="hantu"]').selectOption("freezing");
+    const snapshot = () => page.evaluate(key=>localStorage.getItem(key),model.DOSSIER_KEY);
+    const preStride = await snapshot();
+    await page.getByRole("link",{name:"足音比較譜を開く"}).click();
+    assert.equal(await page.locator("#ghost-A").inputValue(),"hantu");
+    assert.equal(await page.locator("#ghost-B").inputValue(),"mimic");
+    assert.equal(await page.locator("#scene-A").inputValue(),"freezing");
+    assert.equal(await page.locator("#theme").inputValue(),"dark");
+    assert.equal(await page.locator("#count").innerText(),before+"体");
+    await page.locator("#scene-A").selectOption("warm");
+    assert.equal(await snapshot(),preStride,"listening must not overwrite the case");
+    await page.getByRole("navigation",{name:"調査画面"}).getByRole("link",{name:"候補比較台"}).click();
+    assert.equal(await page.locator("#pick-0").inputValue(),"hantu");
+    assert.equal(await page.locator("#pick-1").inputValue(),"mimic");
+    assert.equal(await page.locator('[data-scene="hantu"]').inputValue(),"warm");
     await page.reload();
     assert.equal(await design.inputValue(),"workbench");
     assert.equal(await theme.inputValue(),"dark");
@@ -146,6 +163,12 @@ const base = live ? "https://swag3892.github.io/phasmo-ghost-tool/" : "https://p
     await page.reload();
     await section.waitFor({state:"visible"});
     assert.match(await section.innerText(),/入力条件に一致：ファントム/);
+    await page.getByRole("navigation",{name:"調査画面"}).getByRole("link",{name:"足音比較譜"}).click();
+    assert.equal(await page.locator("#count").innerText(),"1体");
+    assert.match(await page.locator("#constraints").innerText(),/行動の記録/);
+    await page.locator("#ev-dots").click();
+    await page.getByRole("navigation",{name:"調査画面"}).getByRole("link",{name:"現場ボード"}).click();
+    assert.equal(await page.locator('[data-e="dots"][data-v="unknown"]').getAttribute("aria-pressed"),"true");
     assert.deepEqual(errors,[]);
     console.log("PASS: "+base+" | board, comparison, custom evidence, shared dossier state, draft isolation, 5 widths");
   } finally {await browser.close();}

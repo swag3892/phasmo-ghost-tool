@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Phasmophobiaの調査記録に残った候補を、基礎速度・視認加速と足音のリズムで比較します。">
+  <title>足音比較譜 | Phasmophobia ゴースト調査室</title>
+  <link rel="icon" href="./assets/footprints.svg">
+  <link rel="stylesheet" href="./drafts/stride.css">
+  <script defer src="./app.js"></script>
+  <script defer src="./concept-state.js"></script>
+  <script defer src="./footsteps.js"></script>
+  <script defer src="./footstep-audio.js"></script>
+  <script defer src="./drafts/stride.js"></script>
+</head>
+<body>
+  <a class="skip" href="#score">比較譜へ移動</a>
+  <header><div class="mast wrap">
+    <a class="brand" href="./index.html"><img src="./assets/footprints.svg" alt="" width="28" height="28">Phasmophobia <small>ゴースト調査室</small></a>
+    <label class="theme">配色 <select id="theme"><option value="system">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label>
+  </div><nav class="wrap site-nav" aria-label="調査画面"><a href="./index.html#board">現場ボード</a><a data-return href="./index.html#compare">候補比較台</a><a href="./stride.html" aria-current="page">足音比較譜</a><a href="./dossier.html">調査ファイル</a></nav></header>
+  <main class="wrap">
+    <div class="title"><div><h1>足音比較譜</h1><p>ハント時の速度と視認加速</p></div>
+      <nav aria-label="ページ内"><a href="#score">速度一覧</a><a href="#listen"><img src="./assets/headphones.svg" alt="">聴き比べ</a></nav></div>
+    <section class="evidence" aria-labelledby="ev-title">
+      <div class="toolbar"><h2 id="ev-title">確認した証拠</h2><div class="settings"><label>難易度 <select id="difficulty"></select></label><label id="custom-wrap" hidden>証拠数 <select id="custom"><option>0</option><option>1</option><option>2</option><option>3</option></select></label></div></div>
+      <div id="evidences"></div>
+      <p id="constraints" class="fine" hidden></p>
+    </section>
+    <div class="desk">
+      <section id="score" tabindex="-1" aria-labelledby="score-title">
+        <div class="section-head"><h2 id="score-title">速度一覧 <output id="count" aria-live="polite"></output></h2><label>並び順 <select id="sort"><option value="range">変化幅順</option><option value="name">名前順</option></select></label></div>
+        <div class="legend"><span><i class="dot"></i>単一の基礎速度</span><span><i class="line"></i>条件別の幅</span><span><i class="ref"></i>標準 1.7 m/s</span></div>
+        <table><caption class="sr">候補別の基礎速度（m/s）と視認加速。ゴースト名を開くと足音の特徴を確認できます。</caption>
+          <colgroup><col class="ghost-col"><col><col class="los-col"></colgroup>
+          <thead><tr><th scope="col">ゴースト</th><th scope="col"><span>基礎速度 <small>m/s</small></span><span class="ruler" aria-hidden="true"><i>0</i><i>1</i><i>2</i><i>3</i></span></th><th scope="col">視認加速</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" hidden>該当する候補がありません。 <button id="clear" type="button">証拠を解除</button> または<a href="./index.html#board">現場ボードで行動の記録を見直す</a></p>
+      </section>
+      <aside id="listen" tabindex="-1" aria-labelledby="listen-title">
+        <div class="section-head"><h2 id="listen-title"><img src="./assets/headphones.svg" alt="">聴き比べ</h2><span class="duration">各6秒</span></div>
+        <div id="lanes"></div>
+        <button id="play" type="button"></button>
+        <p id="audio-status" role="status"></p>
+        <p class="fine">ゲーム音声ではなく、足音の間隔を再現した合成音です。速度設定は100%、ブラッドムーン補正なし。</p>
+        <a class="back-score" href="#score">速度一覧に戻る</a>
+      </aside>
+    </div>
+  </main>
+  <footer class="wrap"><a href="./index.html#board">現場ボードに戻る</a><a data-return href="./index.html#compare">候補比較台に戻る</a></footer>
+  <noscript>比較には JavaScript を有効にしてください。</noscript>
+</body>
+</html>

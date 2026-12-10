@@ -95,7 +95,7 @@
     const buttons = `${checkLog.length ? `<button type="button" class="quiet" data-check="undo">${icon("rotate-ccw")}直前を取り消す</button>` : ""}${plan.deferredCount ? `<button type="button" class="quiet" data-check="restore">保留を再表示（${plan.deferredCount}）</button>` : ""}`;
     let content;
     if (step) {
-      const type = step.kind==="evidence" ? "ミミックの追加オーブ確認" : step.hunt ? "ハントの観測" : "ハント外の観測";
+      const type = step.kind==="evidence" ? (step.id === "orb" ? "ミミックの追加オーブ確認" : "ミミックの証拠確認") : step.hunt ? "ハントの観測" : "ハント外の観測";
       const outcome = step.kind==="hint" ? `<b>参考：${ghostNames(step.targets)}</b><br>候補は除外しません。` : `<b>確認できた場合：${count} → ${step.after.length}候補</b><br>${ghostNames(step.after)}`;
       content = `<div class="check-current"><span class="check-type">${type}${step.kind==="hint"?"・参考":""}</span><h3>${esc(step.label)}</h3><p>${esc(step.method)}</p>${step.hunt ? "<p>すでに起きたハントの記録を使えます。確認だけのためにハントを起こす必要はありません。</p>" : ""}<p class="check-outcome">${outcome}</p><div class="check-actions"><button type="button" class="command" data-check="record">${icon("check")}${step.kind==="hint"?"参考として記録":"確認できた"}</button><button type="button" class="command" data-check="defer">${icon("arrow-right")}未確認・次へ</button></div></div>`;
       if (next.length) content += `<details data-fold="check-upcoming"><summary>ほかの確認項目（${next.length}件）</summary><ol>${next.map(item=>`<li>${esc(item.label)}</li>`).join("")}</ol></details>`;
